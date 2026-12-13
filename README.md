@@ -2,7 +2,7 @@
 
 [![DOI](https://zenodo.org/badge/206964623.svg)](https://doi.org/10.5281/zenodo.24334023)
 
-pydracor is a Python package which provides access to the [DraCor API](https://dracor.org/doc/api/). It is based on [`pydracor-base`](https://pypi.org/project/pydracor-base/) which was automatically generated using [OpenAPITools](https://github.com/OpenAPITools/openapi-generator).
+pydracor is a Python package which provides access to the [DraCor API](https://dracor.org/doc/api/). It is based on [`pydracor-base`](https://pypi.org/project/pydracor-base/), which is generated from the OpenAPI specification of the DraCor API using [openapi-python-client](https://github.com/openapi-generators/openapi-python-client).
 
 ## Acknowledgment:
 
@@ -12,6 +12,8 @@ The development of this package was supported by Computational Literary Studies 
 ```sh
 pip install pydracor
 ```
+
+pydracor requires Python 3.11 or later.
 
 ## Classes
   - *DraCorAPI*
@@ -41,7 +43,7 @@ from pydracor import DraCorAPI, Corpus, Play, Wikidata, DTS
 
   - Initialize a local *DraCor* instance by setting the host
     ```python
-    dracor = DraCor(host="http://localhost:8088/api/v1")
+    dracor = DraCorAPI(host="http://localhost:8088/api/v1")
     ```
 
   - Get summary as an Info object (`/info`)
@@ -95,7 +97,7 @@ from pydracor import DraCorAPI, Corpus, Play, Wikidata, DTS
 
   - Get list of metadata for all plays in a corpus (`/corpora/{corpusname}/metadata`)
     ```python
-    metadata = corpus.metadata()
+    metadata = corpus.get_metadata()
     ```
 
   - Filter plays: Number of Acts more than five
@@ -122,7 +124,7 @@ from pydracor import DraCorAPI, Corpus, Play, Wikidata, DTS
 ### Play
   - Initialize a *Play* instance by corpus name and play name (`corpora/{corpusname}/plays/{playname}`)
     ```python
-    play = dracor.get_play("ger","gengenbach-der-nollhart")
+    play = dracor.get_play("ger","lessing-emilia-galotti")
     ```
 
   - Extract summary in a dictionary
@@ -237,6 +239,53 @@ from pydracor import DraCorAPI, Corpus, Play, Wikidata, DTS
     ```python
     wikidata_mixnmatch = wikidata.get_mixnmatch()
     ```
+
+## Errors
+
+All errors returned by the DraCor API are raised as exceptions derived from
+`DraCorAPIError`, which has the attributes `status_code` and `content`:
+
+  - `NotFound` (404), with the subclasses `CorpusNotFound` and `PlayNotFound`
+  - `BadRequest` (400), with the subclass `InvalidParameterCombination`
+  - `DraCorAPIError` for other error responses
+
+```python
+from pydracor import DraCorAPI, CorpusNotFound
+
+try:
+    corpus = DraCorAPI().get_corpus("xyz")
+except CorpusNotFound as e:
+    print(e, e.status_code)
+```
+
+## Other endpoints
+
+pydracor wraps the most commonly used endpoints of the DraCor API. All
+others, for example `/update-status` or the OAI-PMH interface, can be called
+with [`pydracor-base`](https://github.com/dracor-org/pydracor-base), which is
+installed together with pydracor.
+
+## Migrating from 3.x
+
+pydracor 4 is based on pydracor-base 2, which is generated with
+openapi-python-client instead of openapi-generator. Most code works
+unchanged. Note the following differences:
+
+  - pydracor requires Python 3.11 or later.
+  - Objects returned by pydracor are [attrs](https://www.attrs.org) classes
+    instead of pydantic models. Attribute access and `to_dict()` work as
+    before; use `to_dict()` instead of `model_dump()`.
+  - Optional fields that are missing from a response have the value `UNSET`
+    (from `pydracor_base.types`) instead of `None`. `UNSET` is falsy, so
+    `if play.subtitle:` works, but `play.subtitle is None` does not detect a
+    missing value. Fields that the API returns as `null` are still `None`.
+  - Values with a fixed set of options, for example `character.sex`, are
+    string enums. They compare equal to strings (`character.sex == "MALE"`).
+  - `DraCorAPI`, `DTS` and `Wikidata` take `host` and a keyword argument
+    `client` (a `pydracor_base.Client`) instead of `api_client`.
+  - All error responses raise exceptions derived from `DraCorAPIError` (see
+    [Errors](#errors)); the exceptions of `pydracor_base.exceptions` no
+    longer exist.
 
 
 ## License

@@ -1,6 +1,6 @@
 [project]
 name = "pydracor"
-version = "3.0.2"
+version = "4.0.0rc1"
 description = "Python package which wraps methods from pydracor-base to interact with the DraCor API."
 readme = "README.md"
 keywords = [
@@ -19,7 +19,7 @@ authors = [
 maintainers = [
   { name = "Henny Sluyter-Gäthje", email = "sluytergaeth@uni-potsdam.de" },
 ]
-requires-python = ">=3.8"
+requires-python = ">=3.11"
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
@@ -28,18 +28,16 @@ classifiers = [
   "License :: OSI Approved :: MIT License",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.8",
-  "Programming Language :: Python :: 3.9",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Education",
   "Topic :: Software Development",
   "Topic :: Software Development :: Libraries",
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-  "pydracor-base==1.0.1",
+  "pydracor-base>=2.0.0rc1,<3",
 ]
 [project.urls]
 Repository = "https://github.com/dracor-org/pydracor.git"
