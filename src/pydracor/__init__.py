@@ -1,1 +1,1 @@
-from .api_wrapper import DraCorAPI, Corpus, Play, Wikidata, DTS, DownloadFormat, CorpusNotFound, PlayNotFound, InvalidParameterCombination, IncludeType, DownloadFormat
+from .api_wrapper import DraCorAPI, Corpus, Play, Wikidata, DTS, DownloadFormat, IncludeType, DraCorAPIError, NotFound, BadRequest, CorpusNotFound, PlayNotFound, InvalidParameterCombination

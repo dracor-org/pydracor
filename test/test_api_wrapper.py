@@ -2,8 +2,8 @@
 
 import unittest
 
-from pydracor import DraCorAPI, Corpus, Play, Wikidata, DTS, DownloadFormat, CorpusNotFound, PlayNotFound, InvalidParameterCombination
-from pydracor_base.models.corpus_in_corpora import CorpusInCorpora
+from pydracor import DraCorAPI, Corpus, Play, Wikidata, DTS, DownloadFormat, CorpusNotFound, PlayNotFound, InvalidParameterCombination, NotFound
+from pydracor_base.models import CorpusInCorpora
 
 
 # TODO: port is hardcoded, change?
@@ -15,7 +15,7 @@ class TestDracorAPI(unittest.TestCase):
         info = self.dracor.get_info()
         self.assertIsNotNone(info)
         self.assertEqual(info.name, "DraCor API v1")
-        self.assertEqual(info.status, "stable")
+        self.assertIn(info.status, ["stable", "beta", "alpha", "dev"])
         self.assertEqual(info.existdb, "6.4.0")
         self.assertEqual(info.base, "http://localhost:8088/api/v1")
 
@@ -99,9 +99,11 @@ class TestCorpus(unittest.TestCase):
         result = self.corpus.get_metadata()
         self.assertEqual(len(result), 4)
         self.assertEqual(result[1].title,'Emilia Galotti')
-        play_metadata = result[1]
+        play_metadata = result[1].to_dict()
+        # the number of Wikipedia links changes with Wikidata
+        self.assertIsInstance(play_metadata.pop('wikipediaLinkCount'), int)
         self.assertDictEqual(
-            play_metadata.to_dict(),
+            play_metadata,
             {'id': 'test000002',
             'name': 'lessing-emilia-galotti',
             'title': 'Emilia Galotti',
@@ -129,13 +131,13 @@ class TestCorpus(unittest.TestCase):
             'numOfCoAuthors': 0,
             'numOfP': 835,
             'numOfPersonGroups': 0,
+            'numOfScenes': 43,
             'numOfSegments': 43,
             'numOfSpeakers': 13,
             'numOfSpeakersMale': 10,
             'numOfSpeakersFemale': 3,
             'numOfSpeakersUnknown': 0,
             'size': 13,
-            'wikipediaLinkCount': 16,
             'wordCountSp': 20809,
             'wordCountStage': 1332,
             'wordCountText': 21136,
@@ -174,13 +176,18 @@ class TestPlay(unittest.TestCase):
 
     def test_get_metrics(self):
         result = self.play.get_metrics()
-        self.assertEqual(len(result.to_dict()), 15)
+        self.assertEqual(len(result.to_dict()), 17)
         self.assertEqual(len(result.nodes), 13)
+
+    def test_get_metrics_not_found(self):
+        self.play.name = "testy"
+        with self.assertRaises(NotFound):
+            self.play.get_metrics()
 
     def test_get_tei(self):
         result = self.play.get_tei()
         self.assertIsInstance(result, str)
-        self.assertEqual(len(result), 242843)
+        self.assertEqual(len(result), 242567)
         self.assertTrue(result.startswith("<?xml-model"))
 
     def test_get_txt(self):
@@ -254,7 +261,10 @@ class TestPlay(unittest.TestCase):
         result_sex_relation = self.play.get_spoken_text(sex="female", relation_active="parent_of")
         self.assertIsInstance(result_sex_relation, str)
         self.assertEqual(len(result_sex_relation), 9629)
-        
+
+        with self.assertRaises(ValueError):
+            self.play.get_spoken_text(sex="X")
+
 
     def test_get_spoken_text_by_character(self):
         result = self.play.get_spoken_text_by_character()
@@ -307,10 +317,13 @@ class TestDTS(unittest.TestCase):
         collection_id = "test"
         result = self.dts.get_collection(collection_id)
         self.assertIsInstance(result, dict)
-        self.assertEqual(len(result), 9)
+        self.assertEqual(len(result), 10)
         self.assertTrue('member' in result)
         self.assertEqual(len(result["member"]), 4)
         self.assertEqual(result["title"], 'Test Drama Corpus')
+
+        with self.assertRaises(NotFound):
+            self.dts.get_collection("testy")
 
     def test_get_navigation(self):
         resource = "test000001"
@@ -327,7 +340,7 @@ class TestDTS(unittest.TestCase):
         
         result = self.dts.get_navigation(resource, None, start, end)
         self.assertIsInstance(result, dict)
-        self.assertEqual(len(result), 8)
+        self.assertEqual(len(result), 7)
 
     def test_get_document(self):
         resource = "test000001"
@@ -337,14 +350,14 @@ class TestDTS(unittest.TestCase):
 
         result = self.dts.get_document(resource, reference)
         self.assertIsInstance(result, str)
-        self.assertEqual(len(result), 42755)
+        self.assertEqual(len(result), 52062)
 
         with self.assertRaises(InvalidParameterCombination):
             self.dts.get_document(resource, reference, start, None)
         
         result = self.dts.get_document(resource, None, start, end)
         self.assertIsInstance(result, str)
-        self.assertEqual(len(result), 9062)
+        self.assertEqual(len(result), 18441)
 
 if __name__ == "__main__":
     unittest.main()

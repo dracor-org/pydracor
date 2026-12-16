@@ -1,10 +1,13 @@
 name: dracor
 services:
   api:
-    image: dracor/api:1.1.0
+    image: dracor/api:1.5.0-rc.3
     environment:
       # override default API base with frontend proxy
       - DRACOR_API_BASE=http://localhost:8088/api/v1
+      - FUSEKI_SERVER=http://fuseki:3030/dracor/
+      - METRICS_SERVER=http://metrics:8030/metrics
+      - FUSEKI_SECRET=qwerty
       # set an empty password
       - EXIST_PASSWORD=
     depends_on:
@@ -13,13 +16,13 @@ services:
     ports:
       - 8080:8080
   fuseki:
-    image: dracor/fuseki:1.1.3
+    image: dracor/fuseki:2.0.0-rc.1
     environment:
       - ADMIN_PASSWORD=qwerty
   metrics:
-    image: dracor/metrics:1.5.1
+    image: dracor/metrics:1.7.0
   frontend:
-    image: dracor/frontend:2.4.0
+    image: dracor/frontend:3.0.0-rc.1
     environment:
       NGINX_RESOLVER: "127.0.0.11"
       DRACOR_API_HOST: http://api:8080
@@ -27,4 +30,4 @@ services:
     depends_on:
       - api
     ports:
-      - 8088:80
+      - 8088:8080
